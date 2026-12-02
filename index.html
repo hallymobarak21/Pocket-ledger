@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#7e05e8"></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#7e05e8"><meta http-equiv="Cache-Control" content="no-cache"></head><body>
 <title>Pocket Ledger</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -142,14 +142,14 @@ const DEF_CATS=[
  {id:'salary',n:'Salary',c:'#30bb47',k:'in'},{id:'refund',n:'Refunds',c:'#2bb3a0',k:'in'},
  {id:'transfer_in',n:'Transfers in',c:'#5aa47a',k:'in'},{id:'income_other',n:'Other income',c:'#7cbf8e',k:'in'}];
 const KW={
- groceries:['carrefour','lulu','spinneys','waitrose','choithram','choithrams','union coop','kibsons','viva','geant','hypermarket','supermarket','grocery','instashop','west zone','al maya'],
- dining:['talabat','deliveroo','noon food','careem food','starbucks','mcdonald','mcdonalds','kfc','restaurant','cafe','coffee','tim hortons','costa','burger','pizza','shake shack','zomato','dominos','subway','bakery'],
- transport:['careem','uber','rta','salik','enoc','adnoc','emarat','eppco','nol','parking','petrol','taxi','udrive','ekar','metro'],
- shopping:['noon','amazon','namshi','ikea','centrepoint','h&m','zara','shein','sharaf dg','jumbo','max fashion','home centre','ace hardware','virgin megastore','apple store','decathlon','aliexpress','temu'],
- bills:['dewa','etisalat','e&','du','addc','sewa','fewa','empower','tabreed','internet','mobile recharge','virgin mobile'],
+ groceries:['carrefour','lulu','spinneys','waitrose','choithram','choithrams','union coop','kibsons','viva','geant','hypermarket','supermarket','grocery','instashop','west zone','al maya','noon minutes','madinat al kabayel','pasture','daiso'],
+ dining:['talabat','deliveroo','noon food','careem food','starbucks','mcdonald','mcdonalds','kfc','restaurant','cafe','coffee','tim hortons','costa','burger','pizza','shake shack','zomato','dominos','subway','bakery','keeta','jollibee','hardees','kuwait food','talabat pro','burger king','shawarma'],
+ transport:['careem','uber','rta','salik','enoc','adnoc','emarat','eppco','nol','parking','petrol','taxi','udrive','ekar','metro','car park','q mobility','darb','transport author','automotive','auto parts','aman taxi'],
+ shopping:['noon','amazon','namshi','ikea','centrepoint','h&m','zara','shein','sharaf dg','jumbo','max fashion','home centre','ace hardware','virgin megastore','apple store','decathlon','aliexpress','temu','adidas','nike','trendyol','tabby','tamara'],
+ bills:['dewa','etisalat','e&','du','addc','sewa','fewa','empower','tabreed','internet','mobile recharge','virgin mobile','federal electricity','sewerage','digital departme','ministry of interior'],
  home:['rent','ejari','property','maintenance','dubizzle','service charge'],
- health:['pharmacy','aster','boots','life pharmacy','clinic','hospital','medical','dental','mediclinic','supercare','bin sina','gym','fitness'],
- fun:['netflix','spotify','vox','reel cinemas','apple.com','itunes','osn','anghami','platinumlist','playstation','steam','youtube','shahid','disney','cinema'],
+ health:['pharmacy','aster','boots','life pharmacy','clinic','hospital','medical','dental','mediclinic','supercare','bin sina','gym','fitness','myaster','health link','medical center'],
+ fun:['netflix','spotify','vox','reel cinemas','apple.com','itunes','osn','anghami','platinumlist','playstation','steam','youtube','shahid','disney','cinema','creek park','childrens city','fun land','apple.com/bill'],
  travel:['emirates','flydubai','air arabia','airarabia','etihad','booking.com','airbnb','hotel','agoda','expedia','trip.com'],
  care:['salon','spa','barber','sephora','faces','nail','laundry'],
  education:['school','university','course','udemy','coursera','academy','books']};
@@ -170,7 +170,7 @@ Get 20% cashback on dining this weekend with your card! T&C apply.
 USD 9.99 spent on card XXXX9021 at NETFLIX.COM on 26 Nov 2026`;
 
 /* ---------- state ---------- */
-const S={mode:'none',set:structuredClone(DEF_SET),inbox:{items:[],ignored:[]},tx:[],view:'home',off:0,q:'',fType:'all',fCat:'',ready:false};
+const S={mode:'none',set:structuredClone(DEF_SET),inbox:{items:[],ignored:[],ign:[]},tx:[],view:'home',off:0,q:'',fType:'all',fCat:'',ready:false};
 try{S.view=localStorage.getItem('pl-view')||'home'}catch(e){}
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -196,7 +196,7 @@ function saveInbox(){if(S.inbox.ignored.length>800)S.inbox.ignored=S.inbox.ignor
 function putTx(t){const i=S.tx.findIndex(x=>x.id===t.id);if(i>=0)S.tx[i]=t;else S.tx.push(t);render();if(S.mode==='local')return saveLocal();queued('tx'+t.id,()=>refs.tx.doc(t.id).set(t))}
 function delTx(id){S.tx=S.tx.filter(x=>x.id!==id);render();if(S.mode==='local')return saveLocal();queued('tx'+id,()=>refs.tx.doc(id).delete())}
 
-function useLocal(){S.mode='local';try{const d=JSON.parse(localStorage.getItem('pl-ledger')||'null');if(d){S.set={...structuredClone(DEF_SET),...d.set};S.inbox=d.inbox||S.inbox;S.tx=d.tx||[]}}catch(e){}S.ready=true;$('#store').textContent='Saved on this device only';render()}
+function useLocal(){S.mode='local';try{const d=JSON.parse(localStorage.getItem('pl-ledger')||'null');if(d){S.set={...structuredClone(DEF_SET),...d.set};S.inbox={items:[],ignored:[],ign:[],...(d.inbox||{})};S.tx=d.tx||[]}}catch(e){}S.ready=true;$('#store').textContent='Saved on this device only';render()}
 async function boot(){
  render();
  const c=window.claude;
@@ -212,7 +212,7 @@ async function boot(){
   const fail=e=>{clearTimeout(timer);$('#store').textContent='Saving is unavailable ('+(e&&e.code||'error')+')';S.ready=true;render()};
   let a=0,b=0,t=0;
   refs.set.onSnapshot(s=>{if(s.exists)S.set={...structuredClone(DEF_SET),...s.data()};if(!a++)done();else render()},fail);
-  refs.inbox.onSnapshot(s=>{if(s.exists){const v=s.data();S.inbox={items:v.items||[],ignored:v.ignored||[]}}if(!b++)done();else render()},fail);
+  refs.inbox.onSnapshot(s=>{if(s.exists){const v=s.data();S.inbox={items:v.items||[],ignored:v.ignored||[],ign:v.ign||[]}}if(!b++)done();else render()},fail);
   refs.tx.orderBy('date','desc').limit(1000).onSnapshot(s=>{S.tx=s.docs.map(x=>({...x.data(),id:x.id}));if(!t++)done();else render()},fail);
  }catch(e){useLocal()}
 }
@@ -221,10 +221,11 @@ async function boot(){
 const AMT=new RegExp('(?:\\b('+CURS+')|\\bDhs?\\.?|\\bDH\\b)\\s*([0-9][0-9,]*(?:\\.[0-9]{1,3})?)|([0-9][0-9,]*(?:\\.[0-9]{1,3})?)\\s*(?:('+CURS+')\\b|Dhs?\\b)','gi');
 const SKIPCTX=/(bal(ance)?|avl|avail(able)?|limit|outstanding|due|minimum|min\.?|total amount due|credit line)[\s.:-]*(is|of|:)?[\s.:-]*$/i;
 const OTP=/\b(otp|one[- ]time (pass(word|code)?|pin)|verification code|activation code|do not share)\b/i;
-const DECL=/\b(declined|insufficient|unsuccessful|failed|rejected|could not be processed|not been processed)\b/i;
+const DECL=/\b(declined|insufficient|unsuccessful|failed|rejected|could not be processed|could not be completed|not been processed)\b/i;
+const NOTICE=/(you have requested a cardless|complete your aed|purchase at .{2,40} is confirmed|extend your payment plan|on the tabby app|recharged your number|thanks for the recharge|zero credit call|order#?\s*\d+.{0,80}was successful|is due on \d|bill of aed|plan rental|has been cancelled|track your shipment|on the way with your order|cart is ready|\bcode [A-Z0-9]{4,}\b|aed \d+ off|save \d+%)/i;
 const PROMO=/(\boffer\b|\bwin\b|% ?(off|cashback)|apply now|pre-?approved|\beligible\b|t&c|click here|limited time|upgrade now)/i;
-const CR=/\b(credited|received|deposited|deposit of|refund(ed)?|reversal|reversed|salary|cashback of|credit of|inward)\b/i;
-const DR=/\b(purchase|debited|spent|used for|was used|withdrawn|withdrawal|paid|payment of|charged|debit of|transferred from|sent|pos\b|txn of|transaction of)\b/i;
+const CR=/\b(credited|received|deposited|deposit of|refund(ed)?|reversal|reversed|salary|cashback of|credit of|inward|transferred to your)\b/i;
+const DR=/\b(purchase|debited|deducted|spent|used for|was used|withdrawn|withdrawal|paid|payment of|charged|debit of|transferred from|has been made|sent|pos\b|txn of|transaction of)\b/i;
 function title(s){return s.toLowerCase().replace(/\b([a-z])/g,m=>m.toUpperCase()).replace(/\.Com\b/g,'.com')}
 function kwHit(text,k){const e=k.replace(/[.*+?^${}()|[\]\\&]/g,'\\$&');return new RegExp('(^|[^a-z])'+e+'($|[^a-z])','i').test(text)}
 function guessCat(type,merchant,text){
@@ -239,6 +240,8 @@ function guessCat(type,merchant,text){
 }
 function parseDate(t,fallback){
  let d=null,m;
+ const rv=t.match(/\|\s*received\s+(\d{1,2})\/(\d{1,2})\/(\d{2,4})(?:,?\s+(\d{1,2}):(\d{2})\s*([ap]m)?)?/i);
+ if(rv){let y=+rv[3];if(y<100)y+=2000;const dd=new Date(y,rv[2]-1,+rv[1]);if(!isNaN(dd)){let tm='';if(rv[4]){let h=+rv[4];if(rv[6]){if(/pm/i.test(rv[6])&&h<12)h+=12;if(/am/i.test(rv[6])&&h===12)h=0}tm=pad(h)+':'+rv[5]}return {date:ymd(dd),time:tm}}}
  if((m=t.match(/\b(\d{4})-(\d{2})-(\d{2})\b/)))d=new Date(+m[1],m[2]-1,+m[3]);
  else if((m=t.match(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})\b/))){let y=+m[3];if(y<100)y+=2000;d=new Date(y,m[2]-1,+m[1])}
  else if((m=t.match(/\b(\d{1,2})[ -]?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[ ,-]*(\d{2,4})?\b/i))){let y=m[3]?+m[3]:new Date().getFullYear();if(y<100)y+=2000;d=new Date(y,MON.findIndex(x=>x.toLowerCase()===m[2].slice(0,3).toLowerCase()),+m[1])}
@@ -257,11 +260,13 @@ function parseSms(raw,sender,when){
  let type=ci<0&&di<0?null:ci<0?'out':di<0?'in':(ci<di?'in':'out');
  if(/credit card ending|credit card no/i.test(t)&&di>=0&&!/credited|refund|reversal|payment received/i.test(t))type='out';
  let merchant='';
- const mm=t.match(/\bat\s+([A-Za-z0-9&'*._\-\/ ]{2,48}?)(?=\s+(?:on|in|dated|for|using|with|via|ref|received)\b|\s+\d{1,2}[\/-]|\s*\||[,;]|\.\s|\s+avl|\s+available|\.?$)/i)
+ const mm=t.match(/\bby merchant\s+([A-Za-z0-9&'*._\- ]{2,40}?)(?=[,;]|\s+and\b|\.\s|\.?$)/i)||t.match(/\bat\s+([A-Za-z0-9&'*._\-\/ ]{2,48}?)(?=\s+(?:on|in|dated|for|using|with|via|ref|received)\b|\s+\d{1,2}[\/-]|\s*\||[,;]|\.\s|\s+avl|\s+available|\.?$)/i)
   ||t.match(/\b(?:to|towards|from)\s+(?!your\b|you\b|a\/c|ac\b|account|card)([A-Za-z][A-Za-z0-9&'*._\- ]{2,40}?)(?=\s+(?:on|from|ref|via|for|received)\b|\s*\||[,;]|\.\s|\.?$)/i);
  if(mm)merchant=title(mm[1].replace(/\s+/g,' ').trim());
  if(!merchant&&/salary/i.test(t))merchant='Salary';
  if(!merchant&&/atm|withdrawal/i.test(t))merchant='ATM withdrawal';
+ if(!merchant&&/deposit machine|cash deposit/i.test(t))merchant='Cash deposit';
+ if(!merchant&&/instant transfer|transferred to your|fund transfer|telegraphic transfer/i.test(t))merchant=/telegraphic/i.test(t)?'International transfer':'Bank transfer';
  const card=(t.match(/(?:ending(?: with| in)?|x{2,}|\*{2,}|card no\.?)\s*(\d{4})\b/i)||[])[1]||'';
  const {date,time}=parseDate(t,when);
  Object.assign(out,{amount:amt?amt.v:0,cur:amt?amt.cur:S.set.cur,type:type||'out',merchant,card,date,time});
@@ -271,6 +276,8 @@ function parseSms(raw,sender,when){
  const sw=(S.set.skipWords||[]).find(w=>w&&low.includes(w.toLowerCase()));
  if(ig){out.status='skip';out.reason='Matches your ignore rule "'+ig.m+'"'}
  else if(OTP.test(t)){out.status='skip';out.reason='Looks like an OTP or security code'}
+ else if(/you have requested a cardless/i.test(t)){out.status='skip';out.reason='Cash withdrawal request; the real withdrawal comes in its own message'}
+ else if(NOTICE.test(t)){out.status='skip';out.reason=/off|save|code /i.test(t)?'Looks like an offer or ad':'Shop, bill or phone-company notice, not a bank payment'}
  else if(sw){out.status='skip';out.reason='Contains "'+sw+'"'}
  else if(DECL.test(t)){out.status='skip';out.reason='Declined or failed transaction'}
  else if(!amt){out.status='skip';out.reason='No amount found'}
@@ -279,7 +286,15 @@ function parseSms(raw,sender,when){
  return out;
 }
 function realAmount(l){AMT.lastIndex=0;let m;while((m=AMT.exec(l))){if(!SKIPCTX.test(l.slice(Math.max(0,m.index-32),m.index)))return true}return false}
+const STARTS=/(?<=^|\s)(?:Purchase of|Cash Withdrawal of|Cash withdrawal of|Successful cash withdrawal|You have requested|Dear [A-Z][a-z]+,|(?<=(?:^|[.!?”"\d]|\S\/\S*)\s+)AED [\d,]+(?:\.\d+)? has been|Salary of|Funds Transfer of|Transaction of|Your AED|Your (?:Credit|Debit) Card|Complete your|Your Order|Thanks for the recharge|Hello,|Please note|Save MORE|Forgetting|Ready to save|We've got|Your payment|Your new balance|Get \d)/g;
+function splitGlued(text){const idx=[];let m;STARTS.lastIndex=0;while((m=STARTS.exec(text)))idx.push(m.index);if(idx.length<2)return null;
+ if(idx[0]>0)idx.unshift(0);const parts=[];for(let k=0;k<idx.length;k++)parts.push(text.slice(idx[k],idx[k+1]).trim());
+ const out=[];let carry='';for(const p of parts){const cur=(carry?carry+' ':'')+p;if(cur.replace(/\s+/g,' ').length<34){carry=cur;continue}out.push(cur);carry=''}if(carry)out.length?out[out.length-1]+=' '+carry:out.push(carry);return out}
+const RECV=/\|\s*received\s+\d{1,2}\/\d{1,2}\/\d{2,4}(?:,?\s+\d{1,2}:\d{2}(?:\s*[ap]m)?)?/gi;
 function splitMessages(text){
+ const marks=[...text.matchAll(RECV)];
+ if(marks.length>=2){const out=[];let st=0;for(const m of marks){const e=m.index+m[0].length;out.push(text.slice(st,e).trim());st=e}const tail=text.slice(st).trim();if(tail)out.push(tail);return out.filter(Boolean).map(p=>({raw:p}))}
+ const g=splitGlued(text);if(g&&g.length>=3)return g.map(p=>({raw:p}));
  let parts=text.split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean);
  if(parts.length===1){const lines=parts[0].split(/\n/).map(s=>s.trim()).filter(Boolean);
   if(lines.length>1&&lines.filter(realAmount).length>=2){parts=[];
@@ -341,7 +356,7 @@ function vHome(){
   ${!B?`<div class="row"><button class="btn sm" data-act="tab" data-v="budget" style="background:#fff;color:#7e05e8;border:0">Set a monthly budget</button></div>`:''}
  </div></section></div>
  <div class="wrap">
- ${backupDue()?`<div class="card" style="margin-top:16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-color:var(--g);background:var(--g2)"><span style="flex:1;min-width:12em"><b>Time for a backup</b><br><span class="sub">${esc(agoText(S.set.lastBackup))} · ${S.tx.length} transactions. Save it to iCloud Drive so nothing is lost.</span></span><span class="btns"><button class="btn sm" data-act="bklater">Later</button><button class="btn sm p" data-act="bknow">Back up now</button></span></div>`:''}
+ ${S.tx.length?(()=>{const n=newSince(),hot=backupDue()||n>0;return `<div class="card" style="margin-top:16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;${hot?'border-color:var(--g);background:var(--g2)':''}"><span class="ic" style="background:${hot?'var(--g)':'var(--dim)'}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></span><span style="flex:1;min-width:10em"><b>${hot?'Back up your data':'Backup'}</b><br><span class="sub">${esc(agoText(S.set.lastBackup))}${n?` · ${n} new since then`:''}</span></span><button class="btn sm ${hot?'p':''}" data-act="bknow">Back up now</button></div>`})():''}
  ${pending?`<button class="btn" data-act="tab" data-v="inbox" style="width:100%;margin-top:16px;justify-content:space-between"><span>${pending} bank message${pending>1?'s':''} waiting for you</span><span>Review ›</span></button>`:''}
  ${!S.tx.length?`<div class="card empty" style="margin-top:18px"><b>Nothing here yet</b>Paste your bank messages and choose which ones to keep, or add a spend by hand.<div class="btns" style="justify-content:center;margin-top:14px"><button class="btn p" data-act="tab" data-v="inbox">Paste bank messages</button><button class="btn" data-act="new">Add by hand</button></div></div>`:''}
  <div class="grid cols">
@@ -386,7 +401,7 @@ function vInbox(){
  const ready=S.inbox.items.filter(i=>i.status==='ready'),skip=S.inbox.items.filter(i=>i.status!=='ready');
  return `<div class="wrap" style="padding-top:8px"><h1>Bank messages</h1><p class="sub" style="margin:6px 0 14px">Paste one or many messages. I'll read the amount, place and card, skip OTPs and ads, and you decide what to keep.</p>
  <div class="grid cols" style="padding-top:0">
- <div class="card"><textarea id="paste" placeholder="Paste bank SMS here — leave a blank line between messages"></textarea>
+ <div class="card"><textarea id="paste" placeholder="Paste bank SMS here, or tap Paste &amp; read"></textarea>
   <div class="btns" style="margin-top:10px"><button class="btn p" data-act="clip">Paste &amp; read</button><button class="btn" data-act="read">Read the box</button><label class="btn" style="cursor:pointer">Import file<input type="file" id="file" accept=".xml,.txt,.json,text/*" class="hide"></label><button class="btn" data-act="sample">Try a sample</button></div>
   <details style="margin-top:12px"><summary>Ways to bring messages in</summary><ul class="help sub">
    <li><b>iPhone, one at a time:</b> in Messages press and hold a bank SMS → Copy → paste here.</li>
@@ -397,6 +412,8 @@ function vInbox(){
  <div>
   ${ready.length?`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:10px"><h2 style="margin:0">To review · ${ready.length}</h2><button class="btn sm p" data-act="addall">Add all ${ready.length}</button></div><div class="list">${ready.map(msgCard).join('')}</div>`:`<div class="card empty"><b>All caught up</b>New messages you paste will wait here for a yes or no.</div>`}
   ${skip.length?`<details style="margin-top:16px"><summary>Skipped automatically · ${skip.length}</summary><div class="list" style="margin-top:10px">${skip.map(msgCard).join('')}</div><button class="btn sm" data-act="clearskip" style="margin-top:10px">Dismiss all skipped</button></details>`:''}
+  ${(S.inbox.ign||[]).length?`<details style="margin-top:16px"><summary>Ignored by you · ${S.inbox.ign.length}</summary><div class="card" style="margin-top:10px;padding-top:6px">${[...S.inbox.ign].reverse().map(i=>`<div class="kv"><span style="min-width:0"><b>${esc(i.merchant||'Message')}</b> <span class="num">${i.amount?esc(i.cur)+' '+nf.format(i.amount):''}</span><br><span class="sub">${esc(i.date||'')}</span></span><button class="btn sm" data-act="unign" data-id="${esc(i.hash)}">Bring back</button></div>`).join('')}</div></details>`:''}
+  ${S.inbox.ignored.length>(S.inbox.ign||[]).length?`<button class="link" data-act="forgetign" style="margin-top:10px;color:var(--dim)">Show older ignored messages again next time I paste</button>`:''}
  </div></div></div>`;
 }
 function vList(){
@@ -430,12 +447,9 @@ function vBudget(){
 function vSet(){
  const st=S.set;
  return `<div class="wrap" style="padding-top:8px"><h1>Settings</h1><div class="grid cols">
- <div class="card"><h2>Money</h2>
-  <label class="f" for="scur">Main currency</label><select id="scur">${CURS.split('|').map(c=>`<option ${c===st.cur?'selected':''}>${c}</option>`).join('')}</select>
+ <div class="card"><h2>Your month</h2>
   <label class="f" for="sstart">My month starts on day (e.g. salary day)</label><input type="number" id="sstart" min="1" max="28" inputmode="numeric" value="${+st.start||1}">
-  <label class="f">Exchange rates to ${esc(st.cur)} (for card spends abroad)</label>
-  ${Object.entries(st.fx||{}).filter(([c])=>c!==st.cur).map(([c,v])=>`<div class="kv"><span>1 ${esc(c)} =</span><input type="number" inputmode="decimal" step="0.0001" data-fx="${esc(c)}" value="${+v}" style="width:8em;text-align:right"></div>`).join('')}
-  <div class="two" style="margin-top:8px"><select id="fxnew">${CURS.split('|').filter(c=>c!==st.cur&&!(c in (st.fx||{}))).map(c=>`<option>${c}</option>`).join('')}</select><button class="btn" data-act="fxadd">Add currency</button></div>
+  <p class="note">All amounts are in AED. A card payment in another currency is converted to AED automatically.</p>
  </div>
  <div class="card"><h2>Reading messages</h2>
   <div class="kv"><span>Skip OTPs, ads and declined payments automatically</span><button class="switch ${st.autoSkip?'on':''}" data-act="autoskip" aria-label="Auto skip" aria-pressed="${!!st.autoSkip}"></button></div>
@@ -448,7 +462,7 @@ function vSet(){
  <div class="card"><h2>Your data</h2><p class="sub">${S.mode==='db'?'Saved privately to your Claude account, so it follows you to any device where you open this page.':'Saved in this browser only.'} ${S.tx.length} transactions.</p>
   <div class="kv"><span>Remind me to back up<br><span class="sub">${esc(agoText(S.set.lastBackup))}</span></span><select id="bkev" style="width:auto">${[[1,'Every day'],[3,'Every 3 days'],[7,'Every week'],[30,'Every month'],[0,'Never']].map(([v,l])=>`<option value="${v}" ${+S.set.backupEvery===v?'selected':''}>${l}</option>`).join('')}</select></div>
   <div class="btns" style="margin-top:10px"><button class="btn" data-act="csv">Export CSV</button><button class="btn p" data-act="json">Back up now</button><label class="btn" style="cursor:pointer">Restore backup<input type="file" id="restore" accept=".json,application/json" class="hide"></label></div>
-  <div class="btns" style="margin-top:14px"><button class="btn bad" data-act="wipe">Erase everything</button></div></div>
+  <div class="btns" style="margin-top:14px"><button class="btn bad" data-act="wipe">Erase everything</button></div><p class="note">Pocket Ledger version 9 · 2 Dec 2026</p></div>
  </div></div>`;
 }
 function render(){
@@ -466,7 +480,7 @@ function render(){
 const ro=new ResizeObserver(()=>{if(S.view==='home')drawPace()});ro.observe(document.body);
 
 /* ---------- sheets, toast ---------- */
-function sheet(html){$('#layer').innerHTML=`<div class="scrim" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`}
+function sheet(html){document.querySelectorAll('.toast').forEach(x=>x.remove());$('#layer').innerHTML=`<div class="scrim" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`}
 function closeSheet(){$('#layer').innerHTML=''}
 let toastT;function toast(msg,undo){clearTimeout(toastT);const d=document.createElement('div');d.className='toast';d.innerHTML=`<span>${esc(msg)}</span>${undo?'<button>Undo</button>':''}`;document.querySelectorAll('.toast').forEach(x=>x.remove());document.body.appendChild(d);if(undo)d.querySelector('button').onclick=()=>{undo();d.remove()};toastT=setTimeout(()=>d.remove(),undo?6000:2600)}
 let draft=null;
@@ -474,7 +488,7 @@ function editSheet(t,fromInbox){
  draft={...t};const isNew=!S.tx.some(x=>x.id===t.id);
  sheet(`<div class="hd"><h2 style="margin:0">${fromInbox?'Add from message':isNew?'New transaction':'Edit transaction'}</h2><button class="btn sm" data-act="close">Close</button></div>
  <div class="seg" style="margin-top:8px"><button data-act="dtype" data-v="out" class="${draft.type!=='in'?'on':''}">Money out</button><button data-act="dtype" data-v="in" class="${draft.type==='in'?'on':''}">Money in</button></div>
- <div class="two" style="grid-template-columns:minmax(0,1fr) 6.5em;margin-top:10px"><input class="amtin" type="number" inputmode="decimal" step="0.01" id="eamt" value="${draft.amount||''}" placeholder="0.00" aria-label="Amount"><select id="ecur">${CURS.split('|').map(c=>`<option ${c===(draft.cur||S.set.cur)?'selected':''}>${c}</option>`).join('')}</select></div>
+ <div style="margin-top:10px;position:relative"><input class="amtin" type="number" inputmode="decimal" step="0.01" id="eamt" value="${draft.amount||''}" placeholder="0.00" aria-label="Amount in ${esc(draft.cur||S.set.cur)}" style="padding-right:4.5em"><span style="position:absolute;right:16px;top:50%;transform:translateY(-50%);font-weight:600;color:var(--dim)">${esc(draft.cur||S.set.cur)}</span></div>
  <label class="f" for="emer">Place or person</label><input type="text" id="emer" value="${esc(draft.merchant||'')}" placeholder="e.g. Carrefour">
  <label class="f" for="ecat">Category</label><select id="ecat">${catOptions(draft.cat,draft.type==='in'?'in':'out')}</select>
  ${draft.merchant?`<label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:14px"><input type="checkbox" id="erule" style="width:20px;height:20px"> Always use this category for “${esc(draft.merchant)}”</label>`:''}
@@ -485,14 +499,15 @@ function editSheet(t,fromInbox){
  draft._inbox=fromInbox||null;
 }
 function readDraft(){const amount=parseFloat($('#eamt').value);if(!(amount>0)){toast('Enter an amount');return null}
- const cur=$('#ecur').value;const t={id:draft.id||uid(),type:draft.type==='in'?'in':'out',amount,cur,rate:rateFor(cur),merchant:$('#emer').value.trim().slice(0,80),cat:$('#ecat').value,date:$('#edate').value||ymd(new Date()),time:$('#etime').value||'',note:$('#enote').value.trim().slice(0,200),card:draft.card||'',src:draft.src||'manual',hash:draft.hash||'',raw:draft.raw||'',created:draft.created||Date.now()};
+ const cur=draft.cur||S.set.cur;const t={id:draft.id||uid(),type:draft.type==='in'?'in':'out',amount,cur,rate:rateFor(cur),merchant:$('#emer').value.trim().slice(0,80),cat:$('#ecat').value,date:$('#edate').value||ymd(new Date()),time:$('#etime').value||'',note:$('#enote').value.trim().slice(0,200),card:draft.card||'',src:draft.src||'manual',hash:draft.hash||'',raw:draft.raw||'',created:draft.created||Date.now()};
  t.base=Math.round(t.amount*t.rate*100)/100;
  if($('#erule')?.checked&&t.merchant)addRule({act:'cat',m:t.merchant.toLowerCase(),cat:t.cat},true);
  return t}
 function addRule(r,quiet){S.set.rules=(S.set.rules||[]).filter(x=>!(x.m===r.m&&x.act===r.act));S.set.rules.push({id:uid(),...r});saveSettings();if(!quiet)toast('Rule saved')}
 function fromItem(i){return {id:uid(),type:i.type,amount:i.amount,cur:i.cur,merchant:i.merchant,cat:i.cat,date:i.date,time:i.time,card:i.card,src:'sms',hash:i.hash,raw:i.raw}}
 function finishTx(t){t.base=Math.round(t.amount*(t.rate=rateFor(t.cur))*100)/100;t.created=Date.now();putTx(t)}
-function removeItem(id,ignore){const i=S.inbox.items.find(x=>x.id===id);if(!i)return null;S.inbox.items=S.inbox.items.filter(x=>x.id!==id);if(ignore)S.inbox.ignored.push(i.hash);return i}
+function removeItem(id,ignore,keep=true){const i=S.inbox.items.find(x=>x.id===id);if(!i)return null;S.inbox.items=S.inbox.items.filter(x=>x.id!==id);if(ignore){S.inbox.ignored.push(i.hash);if(keep)S.inbox.ign=[...(S.inbox.ign||[]),{...i,ignoredAt:Date.now()}].slice(-100)}return i}
+function unIgnore(hash){const it=(S.inbox.ign||[]).find(x=>x.hash===hash);S.inbox.ign=(S.inbox.ign||[]).filter(x=>x.hash!==hash);S.inbox.ignored=S.inbox.ignored.filter(h=>h!==hash);if(it){const {ignoredAt,...rest}=it;S.inbox.items.push({...rest,status:rest.amount?'ready':rest.status})}saveInbox()}
 
 /* ---------- exports ---------- */
 async function download(name,data,type){
@@ -500,6 +515,8 @@ async function download(name,data,type){
  try{const url=URL.createObjectURL(new Blob([data],{type:type||'application/json'}));const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000)}catch(e){toast('Downloads are not available here')}
 }
 let snooze=false;
+const newSince=()=>S.tx.filter(t=>(t.created||0)>(S.set.lastBackup||0)).length;
+function askBackup(){if(S.inbox.items.some(i=>i.status==='ready'))return;const n=newSince();if(!n)return;setTimeout(()=>sheet(`<div class="hd"><h2 style="margin:0">All done</h2><button class="btn sm" data-act="close">Not now</button></div><p>You added <b>${n}</b> transaction${n>1?'s':''} since your last backup. Save a backup to iCloud Drive so nothing is lost if the app is removed.</p><button class="btn p" data-act="bkclose" style="width:100%">Back up now</button>`),700)}
 function backupDue(){const e=+S.set.backupEvery;if(!e||!S.tx.length||snooze)return false;return !S.set.lastBackup||Date.now()-S.set.lastBackup>=e*864e5}
 function agoText(t){if(!t)return 'Not backed up yet';const d=Math.floor((Date.now()-t)/864e5);return d<1?'Backed up today':d===1?'Last backup yesterday':`Last backup ${d} days ago`}
 async function doBackup(){
@@ -522,21 +539,24 @@ document.addEventListener('click',e=>{
  else if(a==='new'){editSheet({type:'out',cur:S.set.cur,cat:'other',date:ymd(new Date())})}
  else if(a==='edit'){const t=S.tx.find(x=>x.id===id);if(t)editSheet(t)}
  else if(a==='close')closeSheet();
- else if(a==='dtype'){draft.type=b.dataset.v;draft.amount=parseFloat($('#eamt').value)||draft.amount;draft.merchant=$('#emer').value;draft.cat=draft.type==='in'?'income_other':'other';draft.date=$('#edate').value;draft.note=$('#enote').value;draft.cur=$('#ecur').value;editSheet(draft,draft._inbox)}
- else if(a==='esave'){const t=readDraft();if(!t)return;if(draft._inbox)removeItem(draft._inbox,false),saveInbox();putTx(t);closeSheet();toast(draft._inbox?'Added':'Saved')}
+ else if(a==='dtype'){draft.type=b.dataset.v;draft.amount=parseFloat($('#eamt').value)||draft.amount;draft.merchant=$('#emer').value;draft.cat=draft.type==='in'?'income_other':'other';draft.date=$('#edate').value;draft.note=$('#enote').value;editSheet(draft,draft._inbox)}
+ else if(a==='esave'){const t=readDraft();if(!t)return;if(draft._inbox)removeItem(draft._inbox,false),saveInbox();const fromIn=draft._inbox;putTx(t);closeSheet();toast(fromIn?'Added':'Saved');if(fromIn)askBackup()}
  else if(a==='edel'){const t=S.tx.find(x=>x.id===draft.id);closeSheet();if(t){delTx(t.id);toast('Deleted',()=>putTx(t))}}
  else if(a==='read'){const v=$('#paste').value.trim();if(!v){toast('Paste some messages first');return}$('#paste').value='';ingest(splitMessages(v))}
  else if(a==='clip'){if(!navigator.clipboard||!navigator.clipboard.readText){toast('Tap the box, paste, then Read the box');return}navigator.clipboard.readText().then(t=>{t=(t||'').trim();if(t)ingest(splitMessages(t));else toast('Nothing copied yet')}).catch(()=>toast('Tap the box, paste, then Read the box'))}
  else if(a==='sample'){$('#paste').value=SAMPLE;$('#paste').focus()}
- else if(a==='iadd'){const i=removeItem(id,false);if(i){finishTx(fromItem(i));saveInbox();toast('Added '+(i.merchant||''),()=>{delTx(S.tx[S.tx.length-1].id);S.inbox.items.push(i);saveInbox()})}}
+ else if(a==='iadd'){const i=removeItem(id,false);if(i){finishTx(fromItem(i));saveInbox();askBackup();toast('Added '+(i.merchant||''),()=>{delTx(S.tx[S.tx.length-1].id);S.inbox.items.push(i);saveInbox()})}}
  else if(a==='iedit'){const i=S.inbox.items.find(x=>x.id===id);if(i)editSheet(fromItem(i),i.id)}
- else if(a==='iign'){const i=removeItem(id,true);if(i){saveInbox();toast('Ignored',()=>{S.inbox.ignored=S.inbox.ignored.filter(h=>h!==i.hash);S.inbox.items.push(i);saveInbox()})}}
+ else if(a==='iign'){const i=removeItem(id,true);if(i){saveInbox();toast('Ignored',()=>unIgnore(i.hash))}}
  else if(a==='irule'){const i=removeItem(id,true);if(i){addRule({act:'ignore',m:i.merchant.toLowerCase()},true);const also=S.inbox.items.filter(x=>x.merchant&&x.merchant.toLowerCase().includes(i.merchant.toLowerCase()));also.forEach(x=>removeItem(x.id,true));saveInbox();toast(`Will always ignore ${i.merchant}`)}}
- else if(a==='addall'){const r=S.inbox.items.filter(i=>i.status==='ready');r.forEach(i=>{removeItem(i.id,false);finishTx(fromItem(i))});saveInbox();toast(`Added ${r.length}`)}
- else if(a==='clearskip'){S.inbox.items.filter(i=>i.status!=='ready').forEach(i=>removeItem(i.id,true));saveInbox()}
+ else if(a==='addall'){const r=S.inbox.items.filter(i=>i.status==='ready');r.forEach(i=>{removeItem(i.id,false);finishTx(fromItem(i))});saveInbox();toast(`Added ${r.length}`);askBackup()}
+ else if(a==='unign'){unIgnore(id);toast('Back in your list')}
+ else if(a==='forgetign'){const keep=new Set((S.inbox.ign||[]).map(i=>i.hash));S.inbox.ignored=S.inbox.ignored.filter(h=>keep.has(h));saveInbox();toast('Done. Paste again to see them; ones you already added stay hidden')}
+ else if(a==='clearskip'){S.inbox.items.filter(i=>i.status!=='ready').forEach(i=>removeItem(i.id,true,false));saveInbox()}
  else if(a==='ftype'){S.fType=b.dataset.v;render()}
  else if(a==='csv')csv();
  else if(a==='json'||a==='bknow')doBackup();
+ else if(a==='bkclose'){closeSheet();doBackup()}
  else if(a==='bklater'){snooze=true;render()}
  else if(a==='suggest'){const hist=[];for(let o=-5;o<0;o++)hist.push(totals(period(S.off+o)).out);const v=hist.filter(x=>x>0);if(v.length){S.set.total=Math.round(v.reduce((a,b)=>a+b,0)/v.length/50)*50;saveSettings()}}
  else if(a==='autoskip'){S.set.autoSkip=!S.set.autoSkip;saveSettings()}
