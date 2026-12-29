@@ -199,7 +199,7 @@ const KW={
  transport:['careem','uber','rta','salik','enoc','adnoc','emarat','eppco','nol','parking','petrol','taxi','udrive','ekar','metro','car park','q mobility','darb','transport author','automotive','auto parts','aman taxi'],
  shopping:['noon','amazon','namshi','ikea','centrepoint','h&m','zara','shein','sharaf dg','jumbo','max fashion','home centre','ace hardware','virgin megastore','apple store','decathlon','aliexpress','temu','adidas','nike','trendyol','tabby','tamara'],
  bills:['dewa','etisalat','e&','du','addc','sewa','fewa','empower','tabreed','internet','mobile recharge','virgin mobile','federal electricity','sewerage','digital departme','ministry of interior'],
- home:['rent','ejari','property','maintenance','dubizzle','service charge'],
+ home:['rent','ejari','property','maintenance','dubizzle','service charge','real estate','properties','landlord'],
  health:['pharmacy','aster','boots','life pharmacy','clinic','hospital','medical','dental','mediclinic','supercare','bin sina','gym','fitness','myaster','health link','medical center'],
  fun:['netflix','spotify','vox','reel cinemas','apple.com','itunes','osn','anghami','platinumlist','playstation','steam','youtube','shahid','disney','cinema','creek park','childrens city','fun land','apple.com/bill'],
  travel:['emirates','flydubai','air arabia','airarabia','etihad','booking.com','airbnb','hotel','agoda','expedia','trip.com'],
@@ -311,18 +311,24 @@ function parseSms(raw,sender,when){
  while((m=AMT.exec(t))){const before=t.slice(Math.max(0,m.index-32),m.index);if(SKIPCTX.test(before))continue;const v=parseFloat((m[2]||m[3]).replace(/,/g,''));if(!(v>0))continue;amt={v,cur:(m[1]||m[4]||'AED').toUpperCase()};break}
  const ci=t.search(CR),di=t.search(DR);
  let type=ci<0&&di<0?null:ci<0?'out':di<0?'in':(ci<di?'in':'out');
+ const OUTWARD=/(credited to (the )?(beneficiary|account of|iban|a\/c of|acc(ount)? no)|to (the |your )?beneficiary|beneficiary (name|account)|(sent|paid|transferred|transfer) to (?!your\b|you\b)[a-z]|has been (sent|paid) to|received by|you (have )?sent|outward|debited from your|\btransfer\b.{0,40}?\bto (?!your\b|you\b|the beneficiary)[a-z])/i;
+ const INWARD=/(transferred to your|credited (to|into) your|received from|you (have )?received|sent you|deposited (to|into) your|inward)/i;
+ if(OUTWARD.test(t)&&!INWARD.test(t))type='out';
+ else if(INWARD.test(t)&&!OUTWARD.test(t)&&type!=='out'||(INWARD.test(t)&&!OUTWARD.test(t)&&!DR.test(t.replace(INWARD,''))))type='in';
  if(/credit card ending|credit card no/i.test(t)&&di>=0&&!/credited|refund|reversal|payment received/i.test(t))type='out';
  let merchant='';
  const mm=t.match(/\bby merchant\s+([A-Za-z0-9&'*._\- ]{2,40}?)(?=[,;]|\s+and\b|\.\s|\.?$)/i)||t.match(/\bat\s+([A-Za-z0-9&'*._\-\/ ]{2,48}?)(?=\s+(?:on|in|dated|for|using|with|via|ref|received)\b|\s+\d{1,2}[\/-]|\s*\||[,;]|\.\s|\s+avl|\s+available|\.?$)/i)
   ||t.match(/\b(?:to|towards|from)\s+(?!your\b|you\b|a\/c|ac\b|account|card)([A-Za-z][A-Za-z0-9&'*._\- ]{2,40}?)(?=\s+(?:on|from|ref|via|for|received)\b|\s*\||[,;]|\.\s|\.?$)/i);
  if(mm)merchant=title(mm[1].replace(/\s+/g,' ').trim());
+ if(!merchant&&type==='out'){const pm=t.match(/\b(?:to|beneficiary(?: name)?:?)\s+(?!your\b|you\b|the beneficiary\b|beneficiary\b|a\/c|account|iban)([A-Z][A-Za-z.'\- ]{2,40}?)(?=\s+(?:on|from|ref|via|for|using|with|has|is|was|account|iban|a\/c)\b|[,.;]|$)/);if(pm)merchant=title(pm[1].trim())}
+ if(merchant)merchant=merchant.replace(/^(the )?(beneficiary )?(account|a\/c|iban)?( of)? ?/i,'').replace(/\s+(has|have|is|was|were)(\s+been)?$/i,'').replace(/^(the )?beneficiary\s*/i,'').trim()||merchant;
  if(!merchant&&/salary/i.test(t))merchant='Salary';
  if(!merchant&&/atm|withdrawal/i.test(t))merchant='ATM withdrawal';
  if(!merchant&&/deposit machine|cash deposit/i.test(t))merchant='Cash deposit';
  if(!merchant&&/instant transfer|transferred to your|fund transfer|telegraphic transfer/i.test(t))merchant=/telegraphic/i.test(t)?'International transfer':'Bank transfer';
- const card=(t.match(/(?:ending(?: with| in)?|x{2,}|\*{2,}|card no\.?)\s*(\d{4})\b/i)||[])[1]||'';
+ const cm=t.match(/(?:ending(?: with| in)?|x{2,}|\*{2,}|card no\.?)\s*(\d{4})\b/i);const card=(cm||[])[1]||'';const cardLbl=cm&&!/card/i.test(t.slice(Math.max(0,cm.index-25),cm.index+cm[0].length))?'acct':'card';
  const {date,time}=parseDate(t,when);
- Object.assign(out,{amount:amt?amt.v:0,cur:amt?amt.cur:S.set.cur,type:type||'out',merchant,card,date,time,bal:parseBal(t)});
+ Object.assign(out,{cardLbl,amount:amt?amt.v:0,cur:amt?amt.cur:S.set.cur,type:type||'out',merchant,card,date,time,bal:parseBal(t)});
  out.cat=guessCat(out.type,merchant,t);
  const low=t.toLowerCase(),sl=(sender||'').toLowerCase();
  const ig=(S.set.rules||[]).find(r=>r.act==='ignore'&&r.m&&((merchant&&merchant.toLowerCase().includes(r.m))||low.includes(r.m)||sl.includes(r.m)));
@@ -452,7 +458,7 @@ function msgCard(i){
  <div style="display:grid;gap:8px"><button class="btn" data-act="askmove" data-id="${esc(i.id)}" style="justify-content:flex-start;text-align:left;border-radius:16px;padding:8px 16px">⇄&nbsp; I moved it from my ${multi()?esc(acctName(otherAcct(acctOf(i))||'')):'other account'} <span class="sub" style="font-weight:400">· not income</span></button><button class="btn" data-act="askin" data-id="${esc(i.id)}" style="justify-content:flex-start;text-align:left;border-radius:16px;padding:8px 16px">＋&nbsp; Someone sent me money <span class="sub" style="font-weight:400">· income</span></button><button class="btn" data-act="iign" data-id="${esc(i.id)}" style="justify-content:flex-start;text-align:left;border-radius:16px;padding:8px 16px;color:var(--dim)">Ignore it</button></div></div>`;
  if(i.type==='move'&&i.status==='ready')return `<div class="msg"><div class="hd"><span class="who">${isCashMove(i)?'Cash withdrawal':'Moved between accounts'}</span><span class="amt num" style="color:var(--dim)">⇄ ${esc(i.cur)} ${nf.format(i.amount)}</span></div><div class="meta">${esc(i.date)}${i.time?' '+esc(i.time):''} · <b>${esc(moveLabel(i))}</b> · ${isCashMove(i)?'goes to your Cash, sort it later':'not counted as spending'}${i.flag?` <span class="pill w">${esc(i.flag)}</span>`:''}${S.set.budAlert&&i.type==='out'&&i.status==='ready'?(()=>{const m=budMsg(budInfo(i.cat,i.amount,i.date));return m?` <span class="pill ${m.lvl==='over'?'r':'w'}">${esc(m.short)}</span>`:''})():''}</div><div class="raw">${esc(i.raw)}</div><div class="btns" style="justify-content:space-between"><button class="link" data-act="iign" data-id="${esc(i.id)}" style="color:var(--dim)">Ignore</button><span class="btns"><button class="btn sm" data-act="iedit" data-id="${esc(i.id)}">Edit</button><button class="btn sm p" data-act="iadd" data-id="${esc(i.id)}">Add</button></span></div></div>`;
  return `<div class="msg"><div class="hd"><span class="who">${esc(i.merchant||(i.amount?(i.type==='in'?'Money in':'Payment'):'Message'))}</span>${i.amount?`<span class="amt num ${i.type==='in'?'in':''}">${i.type==='in'?'+':'−'}${esc(i.cur)} ${nf.format(i.amount)}</span>`:''}</div>
- <div class="meta">${esc(i.date)}${i.time?' '+esc(i.time):''}${i.card?' · card '+esc(i.card):''}${i.sender?' · '+esc(i.sender):''}${fx?' · ≈ '+esc(S.set.cur)+' '+nf.format(i.amount*rateFor(i.cur)):''}${i.flag?` <span class="pill w">${esc(i.flag)}</span>`:''}${S.set.budAlert&&i.type==='out'&&i.status==='ready'?(()=>{const m=budMsg(budInfo(i.cat,i.amount,i.date));return m?` <span class="pill ${m.lvl==='over'?'r':'w'}">${esc(m.short)}</span>`:''})():''}</div>
+ <div class="meta">${esc(i.date)}${i.time?' '+esc(i.time):''}${i.card?' · '+(i.cardLbl||'card')+' '+esc(i.card):''}${i.sender?' · '+esc(i.sender):''}${fx?' · ≈ '+esc(S.set.cur)+' '+nf.format(i.amount*rateFor(i.cur)):''}${i.flag?` <span class="pill w">${esc(i.flag)}</span>`:''}${S.set.budAlert&&i.type==='out'&&i.status==='ready'?(()=>{const m=budMsg(budInfo(i.cat,i.amount,i.date));return m?` <span class="pill ${m.lvl==='over'?'r':'w'}">${esc(m.short)}</span>`:''})():''}</div>
  <div class="raw">${esc(i.raw)}</div>
  ${i.status==='ready'?`<div class="ctl"><select data-act="icat" data-id="${esc(i.id)}" aria-label="Category">${catOptions(i.cat,i.type)}</select><button class="btn" data-act="iedit" data-id="${esc(i.id)}">Edit</button><button class="btn p" data-act="iadd" data-id="${esc(i.id)}">Add</button></div>
  ${i.maybeMove&&otherAcct(acctOf(i))?`<button class="link" data-act="imove" data-id="${esc(i.id)}">⇄ This went to my ${esc(acctName(otherAcct(acctOf(i))))}</button>`:''}<div class="btns" style="justify-content:space-between"><button class="link" data-act="iign" data-id="${esc(i.id)}" style="color:var(--dim)">Ignore</button>${i.merchant?`<button class="link" data-act="irule" data-id="${esc(i.id)}" style="color:var(--dim)">Always ignore ${esc(i.merchant)}</button>`:''}</div>`
@@ -540,7 +546,7 @@ function vSet(){
  <div class="card"><h2>Your data</h2><p class="sub">${S.mode==='db'?'Saved privately to your Claude account, so it follows you to any device where you open this page.':'Saved in this browser only.'} ${S.tx.length} transactions.</p>
   <div class="kv"><span>Remind me to back up<br><span class="sub">${esc(agoText(S.set.lastBackup))}</span></span><select id="bkev" style="width:auto">${[[1,'Every day'],[3,'Every 3 days'],[7,'Every week'],[30,'Every month'],[0,'Never']].map(([v,l])=>`<option value="${v}" ${+S.set.backupEvery===v?'selected':''}>${l}</option>`).join('')}</select></div>
   <div class="btns" style="margin-top:10px"><button class="btn" data-act="csv">Export CSV</button><button class="btn p" data-act="json">Back up now</button><label class="btn" style="cursor:pointer">Restore backup<input type="file" id="restore" accept=".json,application/json" class="hide"></label></div>
-  <div class="btns" style="margin-top:14px"><button class="btn bad" data-act="wipetx">Erase transactions only</button><button class="btn bad" data-act="wipe">Erase everything</button></div><p class="note">Pocket Ledger version 36 · 29 Dec 2026</p></div>
+  <div class="btns" style="margin-top:14px"><button class="btn bad" data-act="wipetx">Erase transactions only</button><button class="btn bad" data-act="wipe">Erase everything</button></div><p class="note">Pocket Ledger version 37 · 29 Dec 2026</p></div>
  </div></div>`;
 }
 function render(){
@@ -604,7 +610,7 @@ const stamp=t=>(t.date||'')+' '+(t.time||'00:00');
 function nowStamp(){const d=new Date();return ymd(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes())}
 function refsIn(raw){const r=new Set();raw=raw||'';
  for(const m of raw.matchAll(/card(?:\s+no\.?)?(?:\s+ending)?(?:\s+(?:with|in))?\s*(?:x+|\*+)?\s*(\d{4})\b/gi))r.add('card '+m[1]);
- for(const m of raw.matchAll(/(?:account|a\/c|acct)(?:\s+no\.?)?(?:\s+ending)?(?:\s+with)?\s+(\d{2,4}X{2,}[\dX]*\d{2}|X{2,}\d{2,4}|\d{4})\b/gi))r.add('account '+m[1].toUpperCase());
+ for(const m of raw.matchAll(/(?:account|a\/c|acct)(?:\s+(?:no\.?|number))?(?:\s+ending)?(?:\s+with)?\s+(\d{2,4}X{2,}[\dX]*\d{2}|X{2,}\d{2,4}|\d{4})\b/gi))r.add('account '+m[1].toUpperCase());
  return r}
 const accts=()=>S.set.accts&&S.set.accts.length?S.set.accts:[{id:'main',n:'Account balance',refs:[],anchor:S.set.balAnchor||null,virtual:true}];
 const multi=()=>(S.set.accts||[]).length>=2;
